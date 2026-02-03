@@ -204,4 +204,21 @@ def logout():
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-    app.run(debug=True)
+
+    # Attempt to start ngrok tunnel for mobile access
+    try:
+        from pyngrok import ngrok, conf
+        # Set the region to default or whatever is appropriate, usually 'us' is fine
+        # conf.get_default().region = "us" 
+        
+        # Open a HTTP tunnel on the default port 5000
+        # This returns a public HTTPS URL like https://<random>.ngrok-free.app
+        public_url = ngrok.connect(5000).public_url
+        print(f"\n * ngrok tunnel \"{public_url}\" -> \"http://127.0.0.1:5000\"")
+        print(f" * Share this URL to access the app from your mobile device.\n")
+    except ImportError:
+        print("\n * 'pyngrok' not found. Install it with 'pip install pyngrok' to get a public HTTPS URL.")
+    except Exception as e:
+        print(f"\n * Could not start ngrok: {e}")
+
+    app.run(host='0.0.0.0', debug=True)
