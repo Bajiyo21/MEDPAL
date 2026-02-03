@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-form">
+    <h2 class="text-center mb-4">Login to MedPal</h2>
+
+    <!-- Tab Navigation -->
+    <ul class="nav nav-pills nav-justified mb-4" id="loginTabs">
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#password-login">Password</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#face-login">Face ID</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#fingerprint-login">Fingerprint</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Password Login -->
+        <div class="tab-pane fade show active" id="password-login">
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" required id="login-email-pass">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mt-3">Sign In</button>
+            </form>
+        </div>
+
+        <!-- Face Login -->
+        <div class="tab-pane fade text-center" id="face-login">
+            <button type="button" class="btn btn-outline-primary mb-3" id="start-face-login">
+                <i class="fas fa-video"></i> Authenticate with Face
+            </button>
+            <div id="webcam-container" style="display:none;">
+                <video id="webcam" autoplay muted></video>
+                <div class="p-2 bg-dark">
+                    <button type="button" class="btn btn-sm btn-primary" id="detect-face-btn">Scan Now</button>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="cancel-face-btn">Cancel</button>
+                </div>
+            </div>
+            <div id="auth-status" class="mt-3"></div>
+        </div>
+
+        <!-- Fingerprint Login -->
+        <div class="tab-pane fade text-center" id="fingerprint-login">
+            <div id="fingerprint-auth-area" class="p-5 border rounded-4 mb-3"
+                style="cursor:pointer; background: #f8f9fa;" onclick="simulateFingerprintAuth()">
+                <i class="fas fa-fingerprint fa-4x text-primary" id="login-finger-icon"></i>
+                <p class="mt-3 text-muted" id="login-finger-status">Place finger on sensor to scan</p>
+            </div>
+            <div id="finger-auth-status" class="mt-3"></div>
+        </div>
+    </div>
+
+    <p class="text-center mt-3">Don't have an account? <a href="{{ url_for('register') }}">Register</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const startFaceBtn = document.getElementById('start-face-login');
+    const webcamContainer = document.getElementById('webcam-container');
+    const webcam = document.getElementById('webcam');
+    const detectBtn = document.getElementById('detect-face-btn');
+    const cancelBtn = document.getElementById('cancel-face-btn');
+    const statusDiv = document.getElementById('auth-status');
+
+    let stream = null;
+
+    startFaceBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            webcam.srcObject = stream;
+            webcamContainer.style.display = 'block';
+            startFaceBtn.style.display = 'none';
+            statusDiv.innerHTML = '<span class="text-info">Camera active. Ready to scan.</span>';
+        } catch (err) {
+            alert("Camera access denied.");
+        }
+    });
+
+    detectBtn.addEventListener('click', async () => {
+        statusDiv.innerHTML = '<span class="text-warning"><i class="fas fa-spinner fa-spin"></i> Finding match...</span>';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        canvas.getContext('2d').drawImage(webcam, 0, 0);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+
+        const response = await fetch('/login-face', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                face_data: dataUrl
+            })
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            statusDiv.innerHTML = '<span class="text-success">Match found! Redirecting...</span>';
+            setTimeout(() => window.location.href = result.redirect, 1000);
+        } else {
+            statusDiv.innerHTML = '<span class="text-danger">No match found. Please try again.</span>';
+        }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+        stopCam();
+        webcamContainer.style.display = 'none';
+        startFaceBtn.style.display = 'block';
+        statusDiv.innerHTML = '';
+    });
+
+    function stopCam() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+
+    async function simulateFingerprintAuth() {
+        const status = document.getElementById('finger-auth-status');
+        const icon = document.getElementById('login-finger-icon');
+
+        icon.classList.add('fa-beat');
+        status.innerHTML = '<span class="text-info">Scanning Fingerprint...</span>';
+
+        setTimeout(async () => {
+            const response = await fetch('/login-fingerprint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+
+            const result = await response.json();
+            icon.classList.remove('fa-beat');
+
+            if (result.success) {
+                status.innerHTML = '<span class="text-success font-weight-bold">Success! Redirecting...</span>';
+                icon.classList.replace('text-primary', 'text-success');
+                setTimeout(() => window.location.href = result.redirect, 1000);
+            } else {
+                status.innerHTML = `<span class="text-danger">${result.message}</span>`;
+                icon.classList.replace('text-primary', 'text-danger');
+                setTimeout(() => {
+                    icon.classList.replace('text-danger', 'text-primary');
+                    status.innerHTML = '';
+                }, 2000);
+            }
+        }, 1500);
+    }
+</script>
+{% endblock %}

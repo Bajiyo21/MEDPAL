@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section text-center py-5">
+    <h1 class="display-4 fw-bold">Your Health, Secured by <span class="text-primary">Biometrics</span></h1>
+    <p class="lead">MedPal provides a state-of-the-art vault for your medical history, prescriptions, and appointments
+        using face recognition technology.</p>
+    <div class="mt-4">
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-5 me-2">Get Started</a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg px-5">Login</a>
+    </div>
+</div>
+
+<div class="row mt-5 text-center">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-4">
+            <i class="fas fa-user-shield fa-3x text-primary mb-3"></i>
+            <h3>Face Authentication</h3>
+            <p>Access your sensitive medical data with a simple glance. No more forgotten passwords.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-4">
+            <i class="fas fa-file-medical fa-3x text-primary mb-3"></i>
+            <h3>Digital Records</h3>
+            <p>Store and categorize your medical reports, test results, and imaging scans safely.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-4">
+            <i class="fas fa-pills fa-3x text-primary mb-3"></i>
+            <h3>Medication Alerts</h3>
+            <p>Keep track of your current medications, dosages, and frequency in one place.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

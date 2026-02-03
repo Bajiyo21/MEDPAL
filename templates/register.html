@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-form">
+    <h2 class="text-center mb-4">Join MedPal</h2>
+    <form method="POST" id="reg-form">
+        <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required>
+        </div>
+
+        <div class="text-center mt-4">
+            <p class="text-muted small">Biometric Setup (Recommended)</p>
+            <button type="button" class="btn btn-outline-primary mb-3" id="open-cam">
+                <i class="fas fa-camera"></i> Capture Face Data
+            </button>
+            <div id="webcam-container" style="display:none;">
+                <video id="webcam" autoplay muted></video>
+                <div class="p-2 bg-dark">
+                    <button type="button" class="btn btn-sm btn-light" id="capture-btn">Capture</button>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="close-cam">Cancel</button>
+                </div>
+            </div>
+            <div id="capture-preview" class="mt-2" style="display:none;">
+                <img id="preview-img" src="" width="150" class="img-thumbnail rounded">
+                <p class="text-success small">Face captured successfully!</p>
+            </div>
+            <input type="hidden" name="face_data" id="face_data">
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 mt-4">Register Account</button>
+    </form>
+    <p class="text-center mt-3">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const openCamBtn = document.getElementById('open-cam');
+    const webcamContainer = document.getElementById('webcam-container');
+    const webcam = document.getElementById('webcam');
+    const captureBtn = document.getElementById('capture-btn');
+    const previewContainer = document.getElementById('capture-preview');
+    const previewImg = document.getElementById('preview-img');
+    const faceDataInput = document.getElementById('face_data');
+    const closeCamBtn = document.getElementById('close-cam');
+
+    let stream = null;
+
+    openCamBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            webcam.srcObject = stream;
+            webcamContainer.style.display = 'block';
+            openCamBtn.style.display = 'none';
+        } catch (err) {
+            alert("Camera access denied or not available.");
+        }
+    });
+
+    captureBtn.addEventListener('click', () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        canvas.getContext('2d').drawImage(webcam, 0, 0);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+
+        faceDataInput.value = dataUrl;
+        previewImg.src = dataUrl;
+        previewContainer.style.display = 'block';
+
+        stopCam();
+        webcamContainer.style.display = 'none';
+    });
+
+    closeCamBtn.addEventListener('click', () => {
+        stopCam();
+        webcamContainer.style.display = 'none';
+        openCamBtn.style.display = 'block';
+    });
+
+    function stopCam() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+</script>
+{% endblock %}

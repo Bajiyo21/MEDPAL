@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-form" style="max-width: 600px;">
+    <h2 class="mb-4 text-center"><i class="fas fa-upload text-success"></i> Upload Medical Record</h2>
+    <form method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label">Record Title</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g., Blood Test Report" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Description / Tags</label>
+            <textarea name="description" class="form-control" rows="2"
+                placeholder="Brief description of the record"></textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">File Attachment (PDF/Image)</label>
+            <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+        </div>
+        <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success">Upload Record</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-light">Back to Dashboard</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
